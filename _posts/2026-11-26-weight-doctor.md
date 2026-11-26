@@ -210,8 +210,8 @@ The exam is public on Prime Intellect's Environments Hub. You can install it and
 ```bash
 prime env install loh/wsp-llm
 ```
-- Environment: https://app.primeintellect.ai/dashboard/environments/loh/wsp-llm
-- Code (both patients, the training scripts and the dice): https://github.com/Lohitha0607/wsp-env
+- Environment: <https://app.primeintellect.ai/dashboard/environments/loh/wsp-llm>
+- Code (both patients, the training scripts and the dice): <https://github.com/Lohitha0607/wsp-env>
 
 ## What's next
 There are still open questions I'd love to answer:
@@ -220,11 +220,11 @@ There are still open questions I'd love to answer:
 3. **A reward that can't be fooled.** Over-correcting a loud floor still scores 0.95. A better reward would also check that the repaired floor matches its neighbours.
 
 ## Thanks
-- The Weight-Space Programming post (MIT), for the spark: https://rikiyat.github.io/blog/weight-space-programming
+- The Weight-Space Programming post (MIT), for the spark: <https://rikiyat.github.io/blog/weight-space-programming>
 - Prime Intellect, for Verifiers and the Environments Hub
 - Kaggle, for the free GPUs that trained my student doctor
 
 If you try the exam, find a bug, or have ideas, I'd love to hear from you:
-- GitHub: https://github.com/Lohitha0607
-- X: https://x.com/Loh0607
-- Hugging Face: https://huggingface.co/loh0607
+- GitHub: <https://github.com/Lohitha0607>
+- X: <https://x.com/Loh0607>
+- Hugging Face: <https://huggingface.co/loh0607>
