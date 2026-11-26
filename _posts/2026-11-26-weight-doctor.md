@@ -155,7 +155,7 @@ Next, real RL. With GRPO, the student tries several fixes for the same patient, 
 - more randomness when it answers (temperature 1.2), so it explores
 - a "closeness" bonus, so a near-miss scores better than a wild miss
 
-After 1 hour 50 minutes on free GPUs, the student went from **0.385 to 0.783** on the hidden exam, **twice as good** . It now reasons like "floor 6 is 100 times quieter than its neighbours, so multiply it by 100", and it cured all 12 dead-floor cases. It wasn't perfect: on one loud floor, it read the wrong row of the table every time. Training fixes what the reward sees, not everything.
+After 1 hour 50 minutes on free GPUs, the student went from **0.385 to 0.783** on the hidden exam, **twice as good**. It now reasons like "floor 6 is 100 times quieter than its neighbours, so multiply it by 100", and it cured all 12 dead-floor cases. It wasn't perfect: on one loud floor, it read the wrong row of the table every time. Training fixes what the reward sees, not everything.
 
 ### The twist: it didn't transfer
 Then I gave the trained student the real exam, where it has to have a conversation with the tools: examine, test, edit, check. It scored **0.34**, lower than the untrained student's 0.42. It had learned the practice format ("read a table, write one fix"), not how to work through a real conversation with tools. Gains on a simplified task don't automatically carry over.
@@ -169,13 +169,13 @@ The proper fix is to train on the real conversation format (multi-turn RL). I ra
 
 Here are the four lessons I'd tell anyone building an RL environment or training with RL:
 
-**1. RL needs variety. ** If a model always gives the same answer, it can never discover a better one. My first training run learned nothing because every attempt was identical. Giving the student room to reason and a bit more randomness fixed it, and doubled its score.
+**1. RL needs variety.** If a model always gives the same answer, it can never discover a better one. My first training run learned nothing because every attempt was identical. Giving the student room to reason and a bit more randomness fixed it, and doubled its score.
 
-**2. The reward must measure exactly what you want. ** My student once "fixed" a floor that was 10 times too loud by making it 100 times quieter. Now it was 10 times too quiet, and it still got 0.95 of the reward! Why? The other floors have backups, so a too-quiet floor barely hurts the patient. So the reward was really measuring "is the patient talking normally again?", not "is the floor repaired?". It's like rewarding a puppy for being quiet: it might learn to hide under the bed instead of sitting calmly. Training finds whatever shortcut your reward allows (Goodhart's law: when a measure becomes a target, it stops being a good measure).
+**2. The reward must measure exactly what you want.** My student once "fixed" a floor that was 10 times too loud by making it 100 times quieter. Now it was 10 times too quiet, and it still got 0.95 of the reward! Why? The other floors have backups, so a too-quiet floor barely hurts the patient. So the reward was really measuring "is the patient talking normally again?", not "is the floor repaired?". It's like rewarding a puppy for being quiet: it might learn to hide under the bed instead of sitting calmly. Training finds whatever shortcut your reward allows (Goodhart's law: when a measure becomes a target, it stops being a good measure).
 
-**3. A confident wrong hint is worse than no hint. ** The GEPA teacher wrote instructions with one wrong number in them, and my student followed them straight to a worse score (0.42 → 0.25). Only the hidden exam caught it. If you let an AI write instructions for another AI, test the result on data neither of them has seen.
+**3. A confident wrong hint is worse than no hint.** The GEPA teacher wrote instructions with one wrong number in them, and my student followed them straight to a worse score (0.42 → 0.25). Only the hidden exam caught it. If you let an AI write instructions for another AI, test the result on data neither of them has seen.
 
-**4. Always compare with the dice, and run several tries. ** A random baseline tells you whether a score means anything, and mine even showed me the AI doctors' blind spot. And one try can mislead in both directions: with one try per patient, Nemotron Lightning looked like it "never fixed a flip"; with three, it fixed flipped floor 20 in two out of three. Run several tries and look at the spread.
+**4. Always compare with the dice, and run several tries.** A random baseline tells you whether a score means anything, and mine even showed me the AI doctors' blind spot. And one try can mislead in both directions: with one try per patient, Nemotron Lightning looked like it "never fixed a flip"; with three, it fixed flipped floor 20 in two out of three. Run several tries and look at the spread.
 
 ### Weird things I learned along the way
 Some facts surprised me while building this. Most people don't know them:
