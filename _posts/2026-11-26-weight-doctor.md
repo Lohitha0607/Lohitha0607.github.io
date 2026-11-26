@@ -51,13 +51,15 @@ Every hospital story needs characters. Here are mine:
 - **The senior doctors**: big LLMs, both closed and open: GPT-6 Astra, Claude Haiku and Sonnet, NVIDIA's Nemotron models, DeepSeek, ERNIE and dots-3. I called them through OpenRouter, so I never needed my own GPU to run them.
 - **The student doctor**: Qwen3 4B, a small model I tried to train into a better doctor.
 - **The dice**: a fake doctor with no brain, a little program I wrote (`random_doctor.py`) that picks everything randomly. It gets exactly what the AI doctors get: the same tools, the same patients, the same 10-test budget. But instead of thinking, it rolls dice at every step:
-  ```
-  roll → "test the quiz"
-  roll → "flip floor 17 back" (multiply by −1)
-  roll → "make floor 3 louder"
-  roll → "done"
-  ```
-  Why build a doctor with no brain? To know what a score actually means. Imagine an AI scores 0.67. Is that good? If the dice also score 0.65, the AI is barely better than luck. If the dice score 0.11, the AI is really doing something smart. (I ran the dice 10 times and averaged the scores.)
+
+```
+roll → "test the quiz"
+roll → "flip floor 17 back" (multiply by −1)
+roll → "make floor 3 louder"
+roll → "done"
+```
+
+Why build a doctor with no brain? To know what a score actually means. Imagine an AI scores 0.67. Is that good? If the dice also score 0.65, the AI is barely better than luck. If the dice score 0.11, the AI is really doing something smart. (I ran the dice 10 times and averaged the scores.)
 
 ### Why start with a tiny patient?
 Before spending any money on GPUs, I wanted to get the exam itself right. A tiny patient trains in seconds on a normal laptop CPU, and grading it takes milliseconds. So I could build the hospital, break patients, try doctors and fix my own mistakes quickly and almost for free. Only once the exam worked did I move on to a real LLM.
