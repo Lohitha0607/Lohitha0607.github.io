@@ -96,7 +96,7 @@ These are early findings. The Inkling results come from 590 puzzles, simple line
 - run causal tests: change the hidden step at layer 12 and check whether the model's answer changes. That would show the model actually uses it.
 
 ## Code
-Everything is open: the toy model, the probes and the Inkling scripts are at <https://github.com/Lohitha0607/looped-reasoning>, with a notebook you can run for free in Colab.
+Everything is open: the toy model, the probes and the Inkling scripts are at <https://github.com/Lohitha0607/looped-reasoning>, with a notebook you can run for free in Colab. The trained tuned lens is on Hugging Face: <https://huggingface.co/loh0607/inkling-2-mini-tuned-lens>.
 
 ## Thanks
 - Thinking Machines, for Inkling 2 Mini and for asking this question in the open
