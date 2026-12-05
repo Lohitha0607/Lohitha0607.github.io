@@ -221,6 +221,9 @@ form.prompt-form input, form.prompt-form textarea { width: 100%; margin-top: 6px
   background: rgba(7, 15, 43, .75); color: var(--text); font: 15px var(--sans); }
 form.prompt-form input:focus, form.prompt-form textarea:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 16px -6px var(--pink); }
 form.prompt-form textarea { min-height: 120px; resize: vertical; }
+/* keep the dark look when the browser autofills name/email */
+form.prompt-form input:-webkit-autofill { -webkit-text-fill-color: var(--text); caret-color: var(--text);
+  -webkit-box-shadow: 0 0 0 40px #0b1233 inset; transition: background-color 9999s; }
 form.prompt-form button { justify-self: start; font: 600 13px var(--mono); letter-spacing: 2px; text-transform: uppercase; padding: 13px 22px; border-radius: 10px;
   border: 0; background: var(--pink); color: var(--space); cursor: pointer; }
 form.prompt-form button:hover { box-shadow: 0 0 24px var(--pink); }
