@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lohitha · Evals & RL Environments</title>
+<meta name="description" content="Lohitha builds evals and RL environments for AI agents. Projects, open source, writing and contact.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --space: #070F2B;
+  --navy: #0F0D3E;
+  --plum: #271338;
+  --purple: #4C2B64;
+  --magenta: #A74B94;
+  --pink: #EEBCEF;
+  --text: #D8D5F4;
+  --muted: #9290C3;
+  --evals: #EEBCEF;
+  --rl: #B49CFF;
+  --interp: #E36FC1;
+  --infra: #8FA8FF;
+  --card: rgba(39, 19, 56, 0.66);
+  --line: rgba(146, 144, 195, 0.22);
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --sans: "Space Grotesk", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: radial-gradient(ellipse at 70% 8%, #1b1450 0%, var(--navy) 35%, var(--space) 75%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+a { color: var(--pink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+#stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+/* purple nebula behind everything: soft clouds that drift slowly */
+#nebula { position: fixed; inset: -20%; z-index: 0; pointer-events: none; filter: blur(40px); opacity: .9;
+  background:
+    radial-gradient(ellipse 38% 28% at 72% 22%, rgba(123, 60, 140, .38), transparent 70%),
+    radial-gradient(ellipse 30% 22% at 60% 30%, rgba(238, 188, 239, .10), transparent 70%),
+    radial-gradient(ellipse 45% 30% at 22% 62%, rgba(76, 43, 100, .75), transparent 72%),
+    radial-gradient(ellipse 35% 25% at 85% 78%, rgba(43, 42, 138, .6), transparent 70%),
+    radial-gradient(ellipse 28% 20% at 35% 18%, rgba(123, 47, 160, .35), transparent 70%),
+    radial-gradient(ellipse 40% 26% at 50% 95%, rgba(110, 60, 140, .25), transparent 72%);
+  animation: drift 60s ease-in-out infinite alternate; }
+#nebula::after { content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 25% 18% at 40% 45%, rgba(146, 144, 195, .10), transparent 70%),
+    radial-gradient(ellipse 30% 20% at 78% 55%, rgba(146, 144, 195, .22), transparent 70%);
+  animation: drift 45s ease-in-out infinite alternate-reverse; }
+@keyframes drift { to { transform: translate(4%, -3%) scale(1.08) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { #nebula, #nebula::after { animation: none; } }
+
+main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+/* the river: an SVG path that winds through every node */
+#river { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+#river .glow { fill: none; stroke: var(--magenta); stroke-width: 22; opacity: .16; filter: blur(8px); }
+#river .bed { fill: none; stroke: url(#riverGrad); stroke-width: 3; opacity: .85; }
+#river .flow { fill: none; stroke: var(--pink); stroke-width: 2; stroke-dasharray: 2 18; stroke-linecap: round; opacity: .8; animation: flow 1.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -40; } }
+#river .particle { fill: var(--pink); }
+#river .token { fill: #fff; filter: drop-shadow(0 0 8px var(--pink)) drop-shadow(0 0 18px var(--magenta)); }
+
+/* rows: a HUD node on the river, content beside it, sides alternate */
+.row { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; padding: 70px 0; min-height: 85vh; }
+.row.flip .node-col { order: 2; }
+.node-col { display: flex; justify-content: center; }
+
+/* hero: the LLM core */
+.hero { min-height: 100vh; grid-template-columns: 1fr 1.1fr; padding-top: 30px; }
+.core-wrap { position: relative; width: 100%; height: 520px; }
+#core { position: absolute; inset: 0; width: 100%; height: 100%; }
+.orb { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; text-align: center;
+  border-radius: 50%; font: 600 11px var(--mono); color: #fff; letter-spacing: .5px; line-height: 1.2;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, transparent), rgba(39, 19, 56, .85) 72%);
+  border: 1px solid var(--c); box-shadow: 0 0 22px -2px var(--c), inset 0 0 14px rgba(255, 255, 255, .15);
+  width: 78px; height: 78px; animation: bob 5s ease-in-out infinite; }
+a.orb { text-decoration: none; cursor: pointer; transition: box-shadow .2s, filter .2s; }
+a.orb:hover { filter: brightness(1.25); box-shadow: 0 0 36px 2px var(--c); text-decoration: none; }
+.orb.main { width: 112px; height: 112px; font-size: 20px; --c: var(--pink); animation-duration: 6s; }
+@keyframes bob { 50% { transform: translate(-50%, calc(-50% - 8px)); } }
+
+/* JARVIS-style holographic node */
+.hud { position: relative; width: 190px; height: 190px; flex: none; }
+.hud .r { position: absolute; border-radius: 50%; inset: 0; }
+.hud .r1 { border: 1px dashed rgba(238, 188, 239, .45); animation: spin 26s linear infinite; }
+.hud .r2 { inset: 16px; border: 2px solid transparent; border-top-color: var(--c, var(--pink)); border-right-color: var(--c, var(--pink));
+  filter: drop-shadow(0 0 6px var(--c, var(--pink))); animation: spin 7s linear infinite reverse; }
+.hud .r3 { inset: 32px; border: 1px dotted rgba(146, 144, 195, .6); animation: spin 18s linear infinite; }
+.hud .r4 { inset: 46px; border: 1px solid rgba(238, 188, 239, .25);
+  background: radial-gradient(circle, #5a2a6e, #1d0f33 70%);
+  box-shadow: 0 0 30px -4px var(--c, var(--magenta)), inset 0 0 24px rgba(238, 188, 239, .18); }
+.hud .ticks { position: absolute; inset: 6px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(238, 188, 239, .5) 0 1deg, transparent 1deg 10deg);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%, #000 66%, transparent 67%);
+          mask: radial-gradient(circle, transparent 62%, #000 63%, #000 66%, transparent 67%);
+  animation: spin 40s linear infinite reverse; }
+.hud .core { position: absolute; inset: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.hud .name { font: 600 12px var(--mono); letter-spacing: 1.5px; color: #fff; text-shadow: 0 0 10px var(--c, var(--pink)); }
+.hud .parts { font: 10px var(--mono); color: var(--muted); margin-top: 4px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hud.hot .r4 { animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 60px 4px var(--c); } }
+
+/* content */
+.kicker { font: 600 12px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--c, var(--magenta)); margin-bottom: 6px; }
+h2 { font-size: clamp(28px, 4vw, 40px); color: #fff; line-height: 1.15; margin-bottom: 16px; }
+.lead { font-size: 17px; margin-bottom: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; backdrop-filter: blur(8px);
+  transition: border-color .25s, box-shadow .25s, transform .25s; }
+.card + .card { margin-top: 14px; }
+.card:hover { border-color: var(--c, var(--magenta)); box-shadow: 0 0 28px -8px var(--c, var(--magenta)); transform: translateY(-2px); }
+.card h3 { font-size: 21px; color: #fff; }
+.card .what { color: var(--muted); font-size: 15px; margin: 2px 0 10px; }
+.card p { font-size: 15px; }
+.big { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 10px; }
+.big .num { font: 700 40px var(--mono); color: var(--c); text-shadow: 0 0 18px var(--c); line-height: 1; white-space: nowrap; }
+.big .label { font-size: 14px; }
+.links { font: 13px var(--mono); display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { font: 13px var(--mono); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(15, 13, 62, .7); }
+.chip.c { border-color: var(--c); color: var(--c); box-shadow: 0 0 12px -4px var(--c); }
+a.chip.c:hover { background: var(--c); color: var(--space); text-decoration: none; }
+.list .item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.list .item:last-child { border-bottom: 0; }
+.list h4 { font-size: 16px; color: #fff; }
+.list p { font-size: 14px; color: var(--muted); }
+.tag { font: 11px var(--mono); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--magenta); color: var(--pink); margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+.sub-h { font: 600 12px var(--mono); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 14px 0 8px; }
+.spark { width: 100%; max-width: 380px; height: 64px; display: block; margin: 2px 0 4px; }
+.spark path { fill: none; stroke: var(--rl); stroke-width: 3; filter: drop-shadow(0 0 6px var(--rl)); }
+.spark text { font: 12px var(--mono); fill: var(--muted); }
+
+.prompt { font: 15px var(--mono); color: var(--muted); margin-bottom: 22px; min-height: 24px; }
+.prompt .caret { display: inline-block; width: 8px; background: var(--pink); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+h1 { font-size: clamp(50px, 8vw, 92px); line-height: 1; letter-spacing: -2px; color: #fff; text-shadow: 0 0 40px rgba(167, 75, 148, .55); }
+.tagline { font-size: clamp(19px, 2.6vw, 25px); margin: 16px 0 8px; color: var(--pink); }
+.sub { color: var(--muted); font-size: 16px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.btn { font: 600 14px var(--mono); padding: 11px 18px; border-radius: 10px; border: 1px solid var(--magenta); color: var(--text);
+  background: rgba(76, 43, 100, .45); backdrop-filter: blur(6px); transition: .2s; }
+.btn:hover { background: var(--magenta); color: #fff; text-decoration: none; box-shadow: 0 0 22px var(--magenta); }
+.btn.primary { background: var(--magenta); color: #fff; }
+.output-word { font: 700 clamp(44px, 7vw, 72px) var(--sans); color: #fff; text-shadow: 0 0 30px var(--pink); line-height: 1.05; }
+.output-meta { font: 14px var(--mono); color: var(--muted); margin: 6px 0 4px; }
+
+.built { font: 12px var(--mono); color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.built a { color: var(--text); border-bottom: 1px dotted var(--muted); }
+.built a:hover { color: var(--pink); text-decoration: none; }
+#fx { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+/* top nav */
+nav.top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 32px; font: 13px var(--mono); letter-spacing: 2px; text-transform: uppercase;
+  background: linear-gradient(rgba(7, 15, 43, .85), rgba(7, 15, 43, 0)); }
+nav.top .brand { color: #fff; font-weight: 600; } nav.top .brand b { color: var(--pink); }
+nav.top .links-top { display: flex; gap: 28px; align-items: center; }
+.dd { position: relative; }
+.dd-menu { position: absolute; top: 100%; left: -16px; padding-top: 12px; display: none; min-width: 240px; }
+.dd:hover .dd-menu, .dd:focus-within .dd-menu { display: block; }
+.dd-menu a { display: flex; align-items: center; gap: 10px; padding: 11px 16px; background: rgba(15, 13, 62, .95); border: 1px solid var(--line);
+  border-top: 0; letter-spacing: 1px; font-size: 12px; }
+.dd-menu a:first-child { border-top: 1px solid var(--line); border-radius: 10px 10px 0 0; } .dd-menu a:last-child { border-radius: 0 0 10px 10px; }
+.dd-menu i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.dd-menu a:hover { background: rgba(76, 43, 100, .95); } nav.top a { color: var(--text); } nav.top a:hover { color: var(--pink); text-decoration: none; }
+
+/* forward-pass status box */
+#log { position: fixed; left: 24px; bottom: 24px; z-index: 20; width: 270px; padding: 14px 16px; border-radius: 12px;
+  background: rgba(15, 13, 62, .82); border: 1px solid var(--line); backdrop-filter: blur(8px); font-family: var(--mono); }
+#log .h { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 2px; color: var(--pink); }
+#log .l { font-size: 15px; color: #fff; margin: 6px 0 2px; } #log .n { font-size: 12px; color: var(--muted); }
+#log .bar { height: 3px; border-radius: 2px; background: rgba(146, 144, 195, .25); margin-top: 10px; overflow: hidden; }
+#log .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--magenta), var(--pink)); }
+
+/* icon circles */
+.socials { display: flex; gap: 12px; margin-top: 20px; }
+.soc { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+  color: var(--text); background: rgba(15, 13, 62, .55); transition: .2s; font: 600 13px var(--mono); }
+.soc svg { width: 19px; height: 19px; fill: currentColor; }
+.soc .hfl { font-size: 21px; line-height: 1; filter: saturate(.95); }
+.soc:hover { color: var(--pink); border-color: var(--pink); box-shadow: 0 0 18px -4px var(--pink); text-decoration: none; }
+
+/* about: photo + model card */
+.about-grid { display: grid; grid-template-columns: 170px 1fr; gap: 22px; align-items: start; margin-bottom: 18px; }
+.photo { width: 170px; height: 210px; border-radius: 18px; object-fit: cover; object-position: 50% 20%; border: 1px solid var(--pink);
+  box-shadow: 0 0 30px -6px var(--magenta); }
+.modelcard { font: 13px var(--mono); background: rgba(15, 13, 62, .7); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.modelcard .t { font-size: 11px; letter-spacing: 2px; color: var(--pink); margin-bottom: 8px; }
+.modelcard .kv { display: grid; grid-template-columns: 118px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); align-items: baseline; }
+.modelcard .kv:last-child { border-bottom: 0; } .modelcard .k { color: var(--muted); } .modelcard .v { color: #fff; }
+.modelcard .ok { color: #9ff0c0; }
+
+/* project meta chips + buttons */
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.meta span { font: 11.5px var(--mono); padding: 4px 9px; white-space: nowrap; border-radius: 8px; background: rgba(15, 13, 62, .7); border: 1px solid var(--line); color: var(--muted); }
+.meta b { color: var(--c, var(--pink)); font-weight: 600; }
+.pbtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.pbtn { display: inline-flex; align-items: center; gap: 7px; font: 600 12px var(--mono); letter-spacing: 1px; text-transform: uppercase;
+  padding: 7px 14px; border-radius: 999px; border: 1px solid var(--c, var(--magenta)); color: var(--text); }
+.pbtn svg { width: 14px; height: 14px; fill: currentColor; }
+.pbtn:hover { background: var(--c, var(--magenta)); color: var(--space); text-decoration: none; }
+
+/* papers list */
+.papers .item h4 a { color: #fff; } .papers .item p { font: 12px var(--mono); }
+
+/* contact */
+.crow { display: flex; align-items: center; gap: 16px; margin: 14px 0; }
+.cic { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--pink); font: 600 16px var(--mono); }
+.crow .a { font: 16px var(--mono); color: #fff; } .crow .b { font: 11px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+form.prompt-form { margin-top: 26px; display: grid; gap: 14px; }
+form.prompt-form label { font: 600 11px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--pink); }
+form.prompt-form input, form.prompt-form textarea { width: 100%; margin-top: 6px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(7, 15, 43, .75); color: var(--text); font: 15px var(--sans); }
+form.prompt-form input:focus, form.prompt-form textarea:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 16px -6px var(--pink); }
+form.prompt-form textarea { min-height: 120px; resize: vertical; }
+form.prompt-form button { justify-self: start; font: 600 13px var(--mono); letter-spacing: 2px; text-transform: uppercase; padding: 13px 22px; border-radius: 10px;
+  border: 0; background: var(--pink); color: var(--space); cursor: pointer; }
+form.prompt-form button:hover { box-shadow: 0 0 24px var(--pink); }
+
+@media (max-width: 760px) {
+  nav.top .links-top { display: none; } #log { display: none; }
+  .about-grid { grid-template-columns: 1fr; } .photo { width: 140px; height: 170px; }
+}
+.reveal { opacity: 0; }
+
+@media (max-width: 760px) {
+  main { padding: 0 16px; }
+  .row, .hero { grid-template-columns: 1fr; gap: 22px; padding: 50px 0; min-height: auto; }
+  .row.flip .node-col { order: 0; }
+  .hero { min-height: auto; padding-top: 50px; }
+  .hero .node-col { order: 2; }
+  .core-wrap { height: 340px; }
+  .orb { width: 60px; height: 60px; font-size: 9px; } a.orb { text-decoration: none; cursor: pointer; transition: box-shadow .2s, filter .2s; }
+a.orb:hover { filter: brightness(1.25); box-shadow: 0 0 36px 2px var(--c); text-decoration: none; }
+.orb.main { width: 84px; height: 84px; font-size: 16px; }
+  .hud { width: 130px; height: 130px; }
+  .hud .r2 { inset: 11px; } .hud .r3 { inset: 22px; } .hud .r4, .hud .core { inset: 30px; }
+  .hud .name { font-size: 10px; } .hud .parts { font-size: 8px; }
+  .big .num { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+  .hud *, .orb, #river .flow, .prompt .caret { animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="nebula"></div>
+<canvas id="stars"></canvas>
+<canvas id="fx"></canvas>
+
+<nav class="top"><a class="brand" href="#top"><b>Lohitha</b></a>
+  <div class="links-top"><a href="#about">About</a>
+    <div class="dd"><a href="#projects">Projects ▾</a>
+      <div class="dd-menu">
+        <a href="#projects" style="--c:var(--evals)"><i></i>Evals</a>
+        <a href="#rl" style="--c:var(--rl)"><i></i>RL environments</a>
+        <a href="#interp" style="--c:var(--interp)"><i></i>Interpretability</a>
+        <a href="#infra" style="--c:var(--infra)"><i></i>Agent infrastructure</a>
+      </div></div>
+    <a href="#oss">Open source</a><a href="#writing">Writing</a><a href="#papers">Papers</a><a href="#contact">Contact</a></div></nav>
+<div id="log"><div class="h"><span>FORWARD PASS</span><span id="log-step">01 / 12</span></div><div class="l" id="log-layer">INPUT</div><div class="n" id="log-note">Reading the prompt…</div><div class="bar"><i id="log-bar"></i></div></div>
+
+<main id="main">
+<svg id="river" aria-hidden="true">
+  <defs>
+    <linearGradient id="riverGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EEBCEF"/><stop offset=".5" stop-color="#A74B94"/><stop offset="1" stop-color="#EEBCEF"/>
+    </linearGradient>
+  </defs>
+  <path class="glow"/><path class="bed"/><path class="flow"/>
+  <g id="particles"></g>
+  <circle class="token" r="7"/>
+</svg>
+
+<!-- INPUT → THE LLM CORE -->
+<section class="row hero flip" id="top" data-layer="INPUT" data-note="Reading the prompt…">
+  <div class="node-col">
+    <div class="core-wrap">
+      <canvas id="core"></canvas>
+      <div class="orb main" data-node style="left:56%;top:50%">LLM</div>
+      <a class="orb" href="#projects" style="--c:var(--evals);left:30%;top:24%">Evals</a>
+      <a class="orb" href="#rl" style="--c:var(--rl);left:82%;top:26%">RL<br>envs</a>
+      <a class="orb" href="#interp" style="--c:var(--interp);left:84%;top:74%">Interp</a>
+      <a class="orb" href="#infra" style="--c:var(--infra);left:32%;top:78%">Agent<br>infra</a>
+    </div>
+  </div>
+  <div>
+    <div class="prompt"><span style="color:var(--magenta)">&gt;</span> <span id="typed"></span><span class="caret">&nbsp;</span></div>
+    <h1>Lohitha</h1>
+    <p class="tagline">I build evals and RL environments for AI agents.</p>
+    <p class="sub">Software Engineer at Guidewire Software<br>NITK '25 · Bengaluru, India · Open to remote roles in evals, RL environments and agent infrastructure.</p>
+    <div class="buttons">
+      <a class="btn primary" href="#projects">Explore the model ↓</a>
+      <a class="btn" href="#contact">Send a prompt</a>
+    </div>
+    <div class="socials">
+      <a class="soc" href="https://github.com/Lohitha0607" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg></a>
+      <a class="soc" href="https://linkedin.com/in/loh0607" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><path d="M20.4 20.5h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.3zM5.3 7.4a2.1 2.1 0 1 1 0-4.1 2.1 2.1 0 0 1 0 4.1zM7.1 20.5H3.6V9h3.5v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/></svg></a>
+      <a class="soc" href="https://x.com/loh0607" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24"><path d="M18.9 1.2h3.7l-8 9.1L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4z"/></svg></a>
+      <a class="soc hf" href="https://huggingface.co/loh0607" target="_blank" rel="noopener" aria-label="Hugging Face"><span class="hfl">🤗</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- EMBEDDING: ABOUT -->
+<section class="row" id="about" data-layer="EMBEDDING" data-note="Token → vector: who I am">
+  <div class="node-col"><div class="hud" data-node><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">EMBEDDING</span><span class="parts">token → vector</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">About</div>
+    <h2>Who I am</h2>
+    <div class="about-grid">
+      <img class="photo" src="assets/lohitha.jpg" alt="Lohitha">
+      <div class="modelcard">
+        <div class="t">MODEL CARD · v2026</div>
+        <div class="kv"><span class="k">model</span><span class="v">"Lohitha"</span></div>
+        <div class="kv"><span class="k">role</span><span class="v">SWE @ Guidewire Software</span></div>
+        <div class="kv"><span class="k">trained_on</span><span class="v">NITK '25</span></div>
+        <div class="kv"><span class="k">fine_tuned_for</span><span class="v">evals, RL environments, interpretability</span></div>
+        <div class="kv"><span class="k">context</span><span class="v">Bengaluru, India (open to remote)</span></div>
+        <div class="kv"><span class="k">is_hireable()</span><span class="v ok">True</span></div>
+      </div>
+    </div>
+    <p class="lead">Software engineer on Guidewire Software's Cloud Data Platform (Kafka, Iceberg, AWS). Outside work, I build <b>evals, RL environments and interpretability experiments</b> for AI agents.</p>
+    <p class="lead">I like questions with a measurable answer: <i>does the agent really succeed? Is the test fair? Where does the hidden step form?</i></p>
+  </div>
+</section>
+
+<!-- ATTENTION: FOCUS -->
+<section class="row flip" data-layer="ATTENTION" data-note="Attending to what matters">
+  <div class="node-col"><div class="hud" data-node><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">ATTENTION</span><span class="parts">q · k · v · o</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Focus</div>
+    <h2>What I pay attention to</h2>
+    <div class="chips">
+      <a class="chip c" href="#projects" style="--c:var(--evals)">Evals</a>
+      <a class="chip c" href="#rl" style="--c:var(--rl)">RL environments</a>
+      <a class="chip c" href="#interp" style="--c:var(--interp)">Interpretability</a>
+      <a class="chip c" href="#infra" style="--c:var(--infra)">Agent infrastructure</a>
+    </div>
+  </div>
+</section>
+
+<!-- MLP: EVALS -->
+<section class="row" id="projects" data-layer="MLP · EVALS" data-note="Recalling evals…" style="--c:var(--evals)">
+  <div class="node-col"><div class="hud" data-node style="--c:var(--evals)"><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">MLP</span><span class="parts">gate · up · down</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Projects · Evals</div>
+    <article class="card">
+      <h3>traces-eval</h3>
+      <p class="what">Error analysis of 300 real coding-agent runs.</p>
+      <div class="big"><span class="num" data-count="94" data-suffix="%">94%</span><span class="label">of failed runs: the agent still claimed success</span></div>
+      <p>41% of failures came from hidden tests that needed details the task never stated.</p>
+      <div class="meta"><span>Status <b>Done</b></span><span>Domain <b>Agent evals</b></span><span>Stack <b>Python · Harbor</b></span></div>
+      <div class="pbtns"><a class="pbtn" href="https://github.com/Lohitha0607/traces-eval" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>GitHub</a></div>
+      <div class="built">Built on: <a href="https://huggingface.co/datasets/nvidia/Open-SWE-Traces" target="_blank" rel="noopener">Open-SWE-Traces (NVIDIA)</a></div>
+    </article>
+    <article class="card">
+      <h3>rlm-evals</h3>
+      <p class="what">How should an agent handle a huge tool output? 120 Harbor trials.</p>
+      <div class="big"><span class="num" data-count="20" data-prefix="~" data-suffix="×">~20×</span><span class="label">fewer tokens with RLM-style handling</span></div>
+      <p>Across goose, pi and Prime Agent: it saves tokens only when it is the default path.</p>
+      <div class="meta"><span>Status <b>Done</b></span><span>Domain <b>Long context</b></span><span>Stack <b>Python · Harbor</b></span></div>
+      <div class="pbtns"><a class="pbtn" href="https://github.com/Lohitha0607/rlm-evals" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>GitHub</a></div>
+      <div class="built">Built on: <a href="https://arxiv.org/abs/2512.24601" target="_blank" rel="noopener">Recursive Language Models (Zhang, Kraska, Khattab)</a></div>
+    </article>
+  </div>
+</section>
+
+<!-- MLP: RL ENVIRONMENTS -->
+<section class="row flip" id="rl" data-layer="MLP · RL ENVS" data-note="Recalling RL environments…" style="--c:var(--rl)">
+  <div class="node-col"><div class="hud" data-node style="--c:var(--rl)"><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">MLP</span><span class="parts">gate · up · down</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Projects · RL environments</div>
+    <article class="card">
+      <h3>Weight Doctor</h3>
+      <p class="what">An open RL environment where an LLM agent repairs a damaged neural network by editing its weights.</p>
+      <svg class="spark" viewBox="0 0 300 64" aria-label="score from 0.385 to 0.783">
+        <path id="wd-line" d="M10,50 C80,48 120,40 160,28 S250,14 290,10"/>
+        <text x="8" y="63">0.385</text><text x="248" y="28">0.783</text>
+      </svg>
+      <div class="big"><span class="num" data-count="0.783" data-decimals="3">0.783</span><span class="label">on held-out layers after GRPO training (from 0.385)</span></div>
+      <p>Qwen3-4B with QLoRA on a single 16 GB GPU. Published on Prime Intellect's Environments Hub.</p>
+      <div class="meta"><span>Status <b>Published</b></span><span>Domain <b>RL · weights</b></span><span>Stack <b>Verifiers · Unsloth</b></span></div>
+      <div class="pbtns"><a class="pbtn" href="https://github.com/Lohitha0607/wsp-env" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>GitHub</a><a class="pbtn" href="https://app.primeintellect.ai/dashboard/environments/loh/wsp-llm" target="_blank" rel="noopener">Hub</a><a class="pbtn" href="https://lohitha0607.github.io/2026/11/26/weight-doctor.html" target="_blank" rel="noopener">Blog</a></div>
+      <div class="built">Built on: <a href="https://rikiyat.github.io/blog/weight-space-programming" target="_blank" rel="noopener">Weight-Space Programming (MIT)</a> · <a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">GRPO (DeepSeekMath)</a> · <a href="https://arxiv.org/abs/2305.14314" target="_blank" rel="noopener">QLoRA</a></div>
+    </article>
+  </div>
+</section>
+
+<!-- LAYER 12: INTERPRETABILITY -->
+<section class="row" id="interp" data-layer="LAYER 12" data-note="The hidden step forms here" style="--c:var(--interp)">
+  <div class="node-col"><div class="hud hot" data-node style="--c:var(--interp)"><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">LAYER 12</span><span class="parts">residual stream</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Projects · Interpretability</div>
+    <article class="card">
+      <h3>Looped reasoning</h3>
+      <p class="what">Where does a looped model do its hidden multi-hop step?</p>
+      <div class="big"><span class="num" data-count="12" data-prefix="L">L12</span><span class="label">in Inkling 2 Mini, the hidden step forms at the subject token in layer 12 and grows across loops</span></div>
+      <p>Trained a tuned lens for all 48 layer visits to read it.</p>
+      <div class="meta"><span>Status <b>Done</b></span><span>Domain <b>Interpretability</b></span><span>Stack <b>PyTorch · NDIF</b></span></div>
+      <div class="pbtns"><a class="pbtn" href="https://github.com/Lohitha0607/looped-reasoning" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>GitHub</a><a class="pbtn" href="https://huggingface.co/loh0607/inkling-2-mini-tuned-lens" target="_blank" rel="noopener">Tuned lens</a><a class="pbtn" href="https://lohitha0607.github.io/2026/11/27/looped-reasoning.html" target="_blank" rel="noopener">Blog</a></div>
+      <div class="built">Built on: <a href="https://arxiv.org/abs/2303.08112" target="_blank" rel="noopener">Tuned Lens (Belrose et al.)</a> · <a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini" target="_blank" rel="noopener">Inkling 2 Mini</a></div>
+    </article>
+  </div>
+</section>
+
+<!-- MLP: AGENT INFRA -->
+<section class="row flip" id="infra" data-layer="MLP · AGENT INFRA" data-note="Recalling agent infrastructure…" style="--c:var(--infra)">
+  <div class="node-col"><div class="hud" data-node style="--c:var(--infra)"><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">MLP</span><span class="parts">gate · up · down</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Projects · Agent infrastructure</div>
+    <article class="card">
+      <h3>RLM reviewer</h3>
+      <p class="what">A GitHub Action that reviews pull requests RLM-style: the big diff stays in a sandbox and the model explores it with code.</p>
+      <div class="big"><span class="num" data-count="9" data-suffix="/9">9/9</span><span class="label">right line on a 60-file PR (baseline 6/9), with 2.5× fewer tokens</span></div>
+      <div class="meta"><span>Status <b>Shipped</b></span><span>Domain <b>Code review</b></span><span>Stack <b>TypeScript · Docker</b></span></div>
+      <div class="pbtns"><a class="pbtn" href="https://github.com/Lohitha0607/rlm-reviewer" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>GitHub</a><a class="pbtn" href="https://github.com/Lohitha0607/rlm-review-demo/pull/1" target="_blank" rel="noopener">Live demo</a></div>
+      <div class="built">Built on: <a href="https://arxiv.org/abs/2512.24601" target="_blank" rel="noopener">Recursive Language Models</a></div>
+    </article>
+    <article class="card">
+      <h3>loh</h3>
+      <p class="what">A cloud coding agent.</p>
+      <p>Each task runs in its own sandbox, opens a PR and streams every step live. A crashed task resumes where it stopped.</p>
+      <div class="meta"><span>Status <b>Built</b></span><span>Domain <b>Coding agents</b></span><span>Stack <b>TypeScript · Redis</b></span></div>
+      <div class="pbtns"><a class="pbtn" href="https://github.com/Lohitha0607/loh-cloud-agent" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>GitHub</a><a class="pbtn" href="https://13-211-246-162.sslip.io" target="_blank" rel="noopener">Live</a></div>
+    </article>
+  </div>
+</section>
+
+<!-- RESIDUAL: OPEN SOURCE -->
+<section class="row" id="oss" data-layer="RESIDUAL" data-note="Adding to other streams">
+  <div class="node-col"><div class="hud" data-node><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">RESIDUAL</span><span class="parts">x + f(x)</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Open source</div>
+    <h2>Contributions</h2>
+    <div class="card list">
+      <div class="item"><h4>Harbor <span class="tag">PR #4419</span></h4><p>Agent eval framework: an adapter that lets Harbor run Prime Intellect's prime-agent. <a href="https://github.com/harbor-framework/harbor/pull/4419" target="_blank" rel="noopener">PR →</a></p></div>
+      <div class="item"><h4>goose <span class="tag">#13661</span></h4><p>Found and reproduced a bug in eval trial comparison; the fix is agreed in the issue. <a href="https://github.com/aaif-goose/goose/issues/13661" target="_blank" rel="noopener">issue →</a></p></div>
+      <div class="item"><h4>goose <span class="tag">#12704</span></h4><p>Benchmark data on how agents handle long tool outputs. <a href="https://github.com/aaif-goose/goose/issues/12704" target="_blank" rel="noopener">issue →</a></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOGIT LENS: WRITING -->
+<section class="row flip" id="writing" data-layer="LOGIT LENS" data-note="Reading thoughts mid-way">
+  <div class="node-col"><div class="hud" data-node><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">LOGIT LENS</span><span class="parts">read mid-way</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Writing</div>
+    <h2>Blog</h2>
+    <div class="card list">
+      <div class="item"><h4><a href="https://lohitha0607.github.io/2026/11/26/weight-doctor.html" target="_blank" rel="noopener">Weight Doctor: testing how well LLMs repair broken models without retraining</a></h4></div>
+      <div class="item"><h4><a href="https://lohitha0607.github.io/2026/11/27/looped-reasoning.html" target="_blank" rel="noopener">Watching a looped transformer think: where the hidden reasoning step lives</a></h4></div>
+      <div class="item"><h4><a href="https://medium.com/@lohitha0607" target="_blank" rel="noopener">More on Medium →</a></h4></div>
+    </div>
+    <div class="sub-h" id="papers" style="scroll-margin-top:90px">Papers I build on</div>
+    <div class="card list papers">
+      <div class="item"><h4><a href="https://arxiv.org/abs/2512.24601" target="_blank" rel="noopener">Recursive Language Models</a></h4><p>Zhang, Kraska, Khattab · behind rlm-evals and the RLM reviewer</p></div>
+      <div class="item"><h4><a href="https://rikiyat.github.io/blog/weight-space-programming" target="_blank" rel="noopener">Weight-Space Programming</a></h4><p>MIT · the idea behind Weight Doctor</p></div>
+      <div class="item"><h4><a href="https://arxiv.org/abs/2402.03300" target="_blank" rel="noopener">DeepSeekMath (GRPO)</a></h4><p>the RL algorithm I trained Weight Doctor with</p></div>
+      <div class="item"><h4><a href="https://arxiv.org/abs/2305.14314" target="_blank" rel="noopener">QLoRA</a></h4><p>4-bit fine-tuning on a single GPU</p></div>
+      <div class="item"><h4><a href="https://arxiv.org/abs/2303.08112" target="_blank" rel="noopener">Eliciting Latent Predictions with the Tuned Lens</a></h4><p>Belrose et al. · how I read Inkling 2 Mini's layers</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRAINING: NEXT -->
+<section class="row" data-layer="TRAINING" data-note="Still learning…">
+  <div class="node-col"><div class="hud" data-node><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">TRAINING</span><span class="parts">in progress</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Building next</div>
+    <h2>In progress</h2>
+    <div class="card list">
+      <div class="item"><h4>PortBench <span class="tag">plan written</span></h4><p>When AI agents port Python to Rust, how much do unit tests overestimate correctness, and which bugs do they miss?</p></div>
+      <div class="item"><h4>Looped lens challenge <span class="tag">in progress</span></h4><p>Reading a looped model's hidden multi-hop answers from its activations (NDIF challenge).</p></div>
+      <div class="item"><h4>SFT project <span class="tag">planning</span></h4><p>Fine-tuning a small model end to end, measured with a proper eval.</p></div>
+    </div>
+    <div class="sub-h">Also exploring</div>
+    <div class="chips"><span class="chip">Agent calibration under pressure</span><span class="chip">Computer-use RL environments</span></div>
+  </div>
+</section>
+
+<!-- PARAMETERS: TOOLS -->
+<section class="row flip" data-layer="PARAMETERS" data-note="What the model is made of">
+  <div class="node-col"><div class="hud" data-node><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">PARAMETERS</span><span class="parts">weights</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Tools</div>
+    <h2>What I work with</h2>
+    <div class="sub-h">AI</div>
+    <div class="chips"><span class="chip">Python</span><span class="chip">PyTorch</span><span class="chip">Hugging Face</span><span class="chip">Harbor</span><span class="chip">Verifiers</span><span class="chip">prime-rl</span><span class="chip">Unsloth</span><span class="chip">vLLM</span><span class="chip">Ollama</span></div>
+    <div class="sub-h">Engineering</div>
+    <div class="chips"><span class="chip">TypeScript</span><span class="chip">Kotlin</span><span class="chip">AWS</span><span class="chip">Kafka</span><span class="chip">Iceberg</span><span class="chip">Spark</span><span class="chip">Docker</span><span class="chip">Postgres</span><span class="chip">Redis</span></div>
+  </div>
+</section>
+
+<!-- LM_HEAD → OUTPUT: CONTACT -->
+<section class="row" id="contact" data-layer="LM_HEAD" data-note="Next token: Lohitha" style="padding-bottom:120px">
+  <div class="node-col"><div class="hud hot" data-node style="--c:var(--pink)"><div class="r r1"></div><div class="ticks"></div><div class="r r2"></div><div class="r r3"></div><div class="r r4"></div>
+    <div class="core"><span class="name">LM_HEAD</span><span class="parts">→ next token</span></div></div></div>
+  <div class="reveal">
+    <div class="kicker">Output · next token</div>
+    <div class="output-word">Lohitha</div>
+    <h2 style="margin-top:26px">Send a <span style="color:var(--pink)">prompt</span></h2>
+    <p class="lead">Hiring, collaborating, or just comparing evals: I usually reply within a day.</p>
+    <div class="crow"><span class="cic">@</span><div><div class="a"><a href="mailto:lohitha0607@gmail.com" style="color:#fff">lohitha0607@gmail.com</a></div><div class="b">Preferred channel</div></div></div>
+    <div class="crow"><span class="cic">⌖</span><div><div class="a">Bengaluru, India</div><div class="b">Open to remote roles</div></div></div>
+    <div class="socials">
+      <a class="soc" href="https://github.com/Lohitha0607" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg></a>
+      <a class="soc" href="https://linkedin.com/in/loh0607" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24"><path d="M20.4 20.5h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.3zM5.3 7.4a2.1 2.1 0 1 1 0-4.1 2.1 2.1 0 0 1 0 4.1zM7.1 20.5H3.6V9h3.5v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/></svg></a>
+      <a class="soc" href="https://x.com/loh0607" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24"><path d="M18.9 1.2h3.7l-8 9.1L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5l8.6-9.8L0 1.2h7.6l5.2 6.9 6.1-6.9zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4z"/></svg></a>
+      <a class="soc hf" href="https://huggingface.co/loh0607" target="_blank" rel="noopener" aria-label="Hugging Face"><span class="hfl">🤗</span></a>
+    </div>
+    <form class="prompt-form" id="pform">
+      <label>Your name<input name="name" placeholder="Jane Doe" required></label>
+      <label>Your email<input name="email" type="email" placeholder="you@example.com" required></label>
+      <label>Your prompt<textarea name="msg" placeholder="What are we building?" required></textarea></label>
+      <button type="submit">Run inference →</button>
+    </form>
+  </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mobile = innerWidth < 760;
+
+// typing animation
+const prompt = "Who builds honest evals for AI agents?";
+const typed = document.getElementById("typed");
+let ti = 0;
+(function type() { if (ti <= prompt.length) { typed.textContent = prompt.slice(0, ti++); setTimeout(type, reduce ? 0 : 55); } })();
+
+// background stars that twinkle gently
+(function stars() {
+  const c = document.getElementById("stars"), x = c.getContext("2d");
+  let list = [];
+  const make = () => {
+    c.width = innerWidth; c.height = innerHeight;
+    list = Array.from({ length: mobile ? 160 : 380 }, () => ({
+      x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 1.3 + .2,
+      a: Math.random() * .6 + .15, s: Math.random() * .002 + .0005, p: Math.random() * 6.3,
+      col: Math.random() < .25 ? "#EEBCEF" : "#D8D5F4" }));
+  };
+  const draw = t => {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const st of list) {
+      x.globalAlpha = st.a * (.6 + .4 * Math.sin(t * st.s + st.p)); x.fillStyle = st.col;
+      x.beginPath(); x.arc(st.x, st.y, st.r, 0, 7); x.fill();
+    }
+    if (!reduce) requestAnimationFrame(draw);
+  };
+  addEventListener("resize", make); make(); requestAnimationFrame(draw);
+})();
+
+// click anywhere: a neuron fires (an expanding ring, sparks, and synapse lines to nearby points)
+(function fire() {
+  const c = document.getElementById("fx"), x = c.getContext("2d");
+  const size = () => { c.width = innerWidth; c.height = innerHeight; };
+  addEventListener("resize", size); size();
+  const cols = ["#EEBCEF", "#E36FC1", "#B49CFF", "#8FA8FF", "#A74B94"];
+  let bursts = [];
+  addEventListener("pointerdown", e => {
+    if (e.target.closest("a, button")) return;
+    const sparks = Array.from({ length: 18 }, () => {
+      const a = Math.random() * Math.PI * 2, v = Math.random() * 3 + 1.2;
+      return { x: e.clientX, y: e.clientY, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: cols[Math.random() * cols.length | 0] };
+    });
+    const links = Array.from({ length: 4 }, () => {
+      const a = Math.random() * Math.PI * 2, d = Math.random() * 90 + 50;
+      return { x: e.clientX + Math.cos(a) * d, y: e.clientY + Math.sin(a) * d };
+    });
+    bursts.push({ x: e.clientX, y: e.clientY, t: 0, sparks, links });
+    if (bursts.length === 1) requestAnimationFrame(draw);
+  });
+  function draw() {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const b of bursts) {
+      b.t += 1; const k = b.t / 60, fade = Math.max(0, 1 - k);
+      x.globalAlpha = fade; x.strokeStyle = "#EEBCEF"; x.lineWidth = 2;
+      x.beginPath(); x.arc(b.x, b.y, 6 + k * 70, 0, 7); x.stroke();
+      x.lineWidth = 1; x.strokeStyle = "#B49CFF";
+      for (const l of b.links) {
+        const p = Math.min(1, k * 2.2);
+        x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x + (l.x - b.x) * p, b.y + (l.y - b.y) * p); x.stroke();
+        if (p === 1) { x.fillStyle = "#EEBCEF"; x.beginPath(); x.arc(l.x, l.y, 3, 0, 7); x.fill(); }
+      }
+      for (const s of b.sparks) {
+        s.x += s.vx; s.y += s.vy; s.vx *= .96; s.vy *= .96;
+        x.fillStyle = s.c; x.beginPath(); x.arc(s.x, s.y, 2, 0, 7); x.fill();
+      }
+      x.globalAlpha = fade * .9; x.fillStyle = "#fff"; x.beginPath(); x.arc(b.x, b.y, 4 * fade + 1, 0, 7); x.fill();
+    }
+    bursts = bursts.filter(b => b.t < 60);
+    x.globalAlpha = 1;
+    if (bursts.length) requestAnimationFrame(draw); else x.clearRect(0, 0, c.width, c.height);
+  }
+})();
+
+// forward-pass status box: shows the layer of the section in the middle of the screen
+(function log() {
+  const secs = [...document.querySelectorAll("section[data-layer]")];
+  const L = document.getElementById("log-layer"), N = document.getElementById("log-note"), S = document.getElementById("log-step"), B = document.getElementById("log-bar");
+  const update = () => {
+    let i = 0;
+    secs.forEach((sec, k) => { if (sec.getBoundingClientRect().top < innerHeight * .5) i = k; });
+    L.textContent = secs[i].dataset.layer; N.textContent = secs[i].dataset.note;
+    S.textContent = String(i + 1).padStart(2, "0") + " / " + secs.length;
+    B.style.width = (scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight) * 100) + "%";
+  };
+  addEventListener("scroll", update, { passive: true }); update();
+})();
+
+// the prompt form opens the visitor's email app with the message filled in
+document.getElementById("pform").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const body = `${f.get("msg")}\n\n— ${f.get("name")} (${f.get("email")})`;
+  location.href = `mailto:lohitha0607@gmail.com?subject=${encodeURIComponent("Hello from your website: " + f.get("name"))}&body=${encodeURIComponent(body)}`;
+});
+
+// the LLM core: particle filaments inside a rounded cloud, with a data stream flowing in from the left
+(function core() {
+  if (!window.THREE) return;
+  const canvas = document.getElementById("core");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .1, 100);
+  camera.position.set(0, 0, 9);
+
+  const dot = document.createElement("canvas"); dot.width = dot.height = 64;
+  const dc = dot.getContext("2d"), gr = dc.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.35, "rgba(255,255,255,.5)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  dc.fillStyle = gr; dc.fillRect(0, 0, 64, 64);
+  const sprite = new THREE.CanvasTexture(dot);
+  const mat = (size, opacity) => new THREE.PointsMaterial({ size, map: sprite, vertexColors: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+
+  // filaments: random walks that stay inside an ellipsoid
+  const RX = 3.1, RY = 2.4, RZ = 1.6, inside = (x, y, z) => (x / RX) ** 2 + (y / RY) ** 2 + (z / RZ) ** 2 < 1;
+  const fil = [], fcol = [];
+  const cA = new THREE.Color("#2b2a8a"), cB = new THREE.Color("#A74B94"), cC = new THREE.Color("#EEBCEF");
+  const strands = mobile ? 120 : 220;
+  for (let s = 0; s < strands; s++) {
+    let x = (Math.random() - .5) * RX * 1.6, y = (Math.random() - .5) * RY * 1.6, z = (Math.random() - .5) * RZ * 1.6;
+    if (!inside(x, y, z)) { s--; continue; }
+    let dx = Math.random() - .5, dy = Math.random() - .5, dz = (Math.random() - .5) * .5;
+    for (let k = 0; k < 70; k++) {
+      dx += (Math.random() - .5) * .35; dy += (Math.random() - .5) * .35; dz += (Math.random() - .5) * .15;
+      const n = Math.hypot(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
+      const nx = x + dx * .06, ny = y + dy * .06, nz = z + dz * .06;
+      if (!inside(nx, ny, nz)) { dx = -x; dy = -y; dz = -z; continue; }
+      x = nx; y = ny; z = nz;
+      fil.push(x, y, z);
+      const d = Math.sqrt((x / RX) ** 2 + (y / RY) ** 2 + (z / RZ) ** 2);
+      const c = d < .4 ? cC.clone().lerp(cB, d / .4) : cB.clone().lerp(cA, (d - .4) / .6);
+      fcol.push(c.r, c.g, c.b);
+    }
+  }
+  const fg = new THREE.BufferGeometry();
+  fg.setAttribute("position", new THREE.Float32BufferAttribute(fil, 3));
+  fg.setAttribute("color", new THREE.Float32BufferAttribute(fcol, 3));
+  const cloud = new THREE.Points(fg, mat(.045, .9));
+  scene.add(cloud);
+
+  // incoming data stream from the left edge, converging into the core
+  const N = mobile ? 500 : 1100, sp = new Float32Array(N * 3), sc = new Float32Array(N * 3), seeds = [];
+  for (let i = 0; i < N; i++) {
+    seeds.push({ t: Math.random(), y0: (Math.random() - .5) * 3.2, z0: (Math.random() - .5) * 1.2, v: Math.random() * .004 + .002 });
+    const c = cB.clone().lerp(cC, Math.random()); sc.set([c.r, c.g, c.b], i * 3);
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+  sg.setAttribute("color", new THREE.BufferAttribute(sc, 3));
+  scene.add(new THREE.Points(sg, mat(.05, .85)));
+  const startX = mobile ? -5 : -9;
+
+  const resize = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  };
+  addEventListener("resize", resize); resize();
+  let mx = 0, my = 0;
+  addEventListener("pointermove", e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+
+  (function frame(t) {
+    for (let i = 0; i < N; i++) {
+      const s = seeds[i]; s.t += s.v; if (s.t > 1) s.t = 0;
+      const k = 1 - s.t;
+      sp[i * 3] = startX + (startX * -1 - 0.8) * s.t + 0.2;
+      sp[i * 3 + 1] = s.y0 * k * k + Math.sin(t * .001 + i) * .03;
+      sp[i * 3 + 2] = s.z0 * k;
+    }
+    sg.attributes.position.needsUpdate = true;
+    cloud.rotation.y = t * .00012 + mx * .4;
+    cloud.rotation.x = my * .25;
+    renderer.render(scene, camera);
+    if (!reduce) requestAnimationFrame(frame);
+  })(0);
+})();
+
+// the river: a winding path from the LLM core through the centre of every node
+const main = document.getElementById("main"), svg = document.getElementById("river");
+const paths = svg.querySelectorAll("path"), token = svg.querySelector(".token");
+const pg = document.getElementById("particles");
+let samples = [], total = 0, particles = [];
+
+function buildRiver() {
+  const mb = main.getBoundingClientRect();
+  const pts = [...document.querySelectorAll("[data-node]")].map(n => {
+    const r = n.getBoundingClientRect();
+    return [r.left + r.width / 2 - mb.left, r.top + r.height / 2 - mb.top];
+  });
+  svg.setAttribute("height", main.scrollHeight);
+  svg.setAttribute("viewBox", `0 0 ${main.clientWidth} ${main.scrollHeight}`);
+  const first = document.querySelector("[data-node]").getBoundingClientRect();
+  pts[0][1] += first.height / 2;
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], dy = (y1 - y0) * 0.55;
+    d += ` C${x0},${y0 + dy} ${x1},${y1 - dy} ${x1},${y1}`;
+  }
+  paths.forEach(p => p.setAttribute("d", d));
+  const p = paths[1];
+  total = p.getTotalLength();
+  samples = [];
+  for (let l = 0; l <= total; l += 6) { const q = p.getPointAtLength(l); samples.push([l, q.x, q.y]); }
+  pg.innerHTML = "";
+  particles = Array.from({ length: mobile ? 30 : 60 }, () => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    el.setAttribute("class", "particle"); el.setAttribute("r", (Math.random() * 1.6 + .8).toFixed(1));
+    el.style.opacity = (Math.random() * .6 + .3).toFixed(2); pg.appendChild(el);
+    return { el, l: Math.random() * total, v: Math.random() * .8 + .5, off: (Math.random() - .5) * 10 };
+  });
+  placeToken();
+}
+function pointAt(l) { const i = Math.min(samples.length - 1, Math.max(0, Math.round(l / 6))); return samples[i]; }
+// the token moves only with the scrollbar: scroll position maps straight to distance along the river
+function placeToken() {
+  if (!samples.length) return;
+  const f = Math.min(1, Math.max(0, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
+  const [, x, y] = pointAt(f * total);
+  token.setAttribute("cx", x); token.setAttribute("cy", y);
+}
+function animateParticles() {
+  for (const p of particles) {
+    p.l = (p.l + p.v * 1.6) % total;
+    const [, x, y] = pointAt(p.l);
+    p.el.setAttribute("cx", x + p.off); p.el.setAttribute("cy", y);
+  }
+  if (!reduce) requestAnimationFrame(animateParticles);
+}
+addEventListener("load", () => { buildRiver(); animateParticles(); });
+addEventListener("scroll", placeToken, { passive: true });
+addEventListener("resize", buildRiver);
+if (document.fonts) document.fonts.ready.then(buildRiver);
+
+// scroll reveals and count-ups
+if (window.gsap && window.ScrollTrigger && !reduce) {
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.utils.toArray(".reveal").forEach(el => gsap.to(el, { opacity: 1, duration: .6, ease: "power2.out", scrollTrigger: { trigger: el, start: "top 88%" } }));
+  gsap.utils.toArray(".num[data-count]").forEach(el => {
+    const end = +el.dataset.count, dec = +(el.dataset.decimals || 0), pre = el.dataset.prefix || "", suf = el.dataset.suffix || "", o = { v: 0 };
+    gsap.fromTo(o, { v: 0 }, { v: end, duration: 1.8, ease: "power2.out", immediateRender: false,
+      scrollTrigger: { trigger: el, start: "top 88%" }, onUpdate: () => el.textContent = pre + o.v.toFixed(dec) + suf });
+  });
+  const line = document.getElementById("wd-line"), len = line.getTotalLength();
+  gsap.set(line, { strokeDasharray: len, strokeDashoffset: len });
+  gsap.to(line, { strokeDashoffset: 0, duration: 2, ease: "power2.inOut", scrollTrigger: { trigger: line, start: "top 85%" } });
+} else {
+  document.querySelectorAll(".reveal").forEach(el => { el.style.opacity = 1; el.style.transform = "none"; });
+}
+</script>
+</body>
+</html>
